@@ -4,15 +4,15 @@
 
 **Free-first, hardened marketing intelligence from one link.**
 
-**Website & Funnel · GTM & Martech Stack · SEO & AI Search (GEO) · DNS/CT Logs · Wayback History · App Stores · Apple Search Ads (EU) · Hacker News · ATS Growth Hiring · Structured `playbook.json`**
+**Website & Funnel · GTM & Martech Stack · SEO & AI Search (GEO) · DNS/CT Logs · Wayback History · App Stores · Apple Search Ads (EU) · Meta Ad Library · Hacker News · ATS Growth Hiring · Structured `playbook.json`**
 
-[Quick Start](#quick-start) · [10 Zero-Key Collectors](#10-zero-key-collectors) · [MCP & Agent Skill](#mcp--agent-skill) · [Security & Evidence Contract](#security--evidence-contract) · [Daily Canary Status](COLLECTOR_STATUS.md) · [Panduan Bahasa Indonesia](README.id.md)
+[Quick Start](#quick-start) · [11 Zero-Key Collectors](#11-zero-key-collectors) · [MCP & Agent Skill](#mcp--agent-skill) · [Security & Evidence Contract](#security--evidence-contract) · [Daily Canary Status](COLLECTOR_STATUS.md) · [Panduan Bahasa Indonesia](README.id.md)
 
 </div>
 
 ---
 
-`@ridloabelian/rem` is a clean-room TypeScript toolkit (CLI + stdio MCP server + portable `SKILL.md`) that collects verified public marketing intelligence from a single URL or domain—with **zero required API keys**—and compiles a deterministic 14-channel scorecard plus a machine-readable `playbook.json` Growth Spec.
+`@ridloabelian/rem` is a clean-room TypeScript toolkit (CLI + stdio MCP server + portable `SKILL.md`) that collects verified public marketing intelligence from a single URL or domain—with **zero required API keys**—and compiles a deterministic scorecard plus a machine-readable `playbook.json` Growth Spec.
 
 Your own AI coding agent (Antigravity, Claude Code, Codex, Cursor, Gemini CLI) reads the versioned analyst `harness/` and synthesizes the strategy report directly—no separate LLM API key required.
 
@@ -50,7 +50,15 @@ Compare two snapshots over time:
 node dist/cli.js diff linear.app
 ```
 
-## 10 Zero-Key Collectors
+Optional zero-key Meta Ad Library helper (`meta-ads-collector`, MIT):
+
+```bash
+python3 -m venv .venv-meta
+.venv-meta/bin/pip install meta-ads-collector
+node dist/cli.js meta-ads "lynk.id,mayar.id,scalev" --country ID --limit 25
+```
+
+## 11 Zero-Key Collectors
 
 Every collector runs out of the box with `$0` API cost:
 
@@ -65,7 +73,8 @@ Every collector runs out of the box with `$0` API cost:
 | 7 | `apple_ads` | Apple's public EU DSA Ad Repository check (always flags non-EU regions honestly as `Unknown`) |
 | 8 | `hackernews` | Algolia Hacker News domain-matched stories, `Show HN` launches, and peak scores |
 | 9 | `jobs` | Public ATS job boards (Greenhouse, Ashby, Lever) classified into `paid_acquisition`, `seo_content`, `sales_gtm`, and `community_devrel` |
-| 10 | `ad_intel` | Outbound UTM & Apple `ppid`/`ct`/`pt` attribution token forensics + pre-filled `manualCheck` links for Meta, Google, LinkedIn, and Reddit |
+| 10 | `ad_intel` | Outbound UTM & Apple `ppid`/`ct`/`pt` attribution token forensics + pre-filled `manualCheck` links for Google, LinkedIn, and Reddit |
+| 11 | `meta_ads` | Zero-key Meta Ad Library collector via optional `meta-ads-collector` (active ads, longevity 60d+ winners, collation variants, hooks, landing URLs) with honest `Unknown` fallback when rate-limited or uninstalled |
 
 ## MCP & Agent Skill
 
@@ -84,8 +93,9 @@ REM ships with an official `@modelcontextprotocol/sdk` stdio MCP server (`rem mc
 }
 ```
 
-**Available MCP Tools (7):**
-- `rem_collect` — run the 10 collectors, compute scorecard, return `run_id` + `[E#]` index
+**Available MCP Tools (8):**
+- `rem_collect` — run the 11 collectors, compute scorecard, return `run_id` + `[E#]` index
+- `rem_search_meta_ads` — search Meta Ad Library across keywords/domains (`country`, `status`, `limit`) and rank longest-running creatives
 - `rem_get_evidence` — inspect raw evidence items filtered by `[E#]` IDs or collector
 - `rem_get_playbook` — load the versioned `harness/` rules, template, lessons, and channel playbooks
 - `rem_validate_report` — enforce citations, required headings, grounded playbook steps, zero invented spend

@@ -2,6 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { COLLECTORS, collectAll, TOOL_VERSION } from "./collectors/index.js";
+import { searchMetaAdsBatch } from "./collectors/meta-ads.js";
 import { diffRuns, renderDiff } from "./core/diff.js";
 import type { CollectorName, EvidenceBundle } from "./core/evidence.js";
 import { getPlaybook, listPlaybooks, loadHarness } from "./core/harness.js";
@@ -12,7 +13,7 @@ import { validateReport } from "./report/validate.js";
 
 const textResult = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
 
-/** Creates and configures the @ridloabelian/rem MCP server with 7 tools and 4 guided prompts. */
+/** Creates and configures the @ridloabelian/rem MCP server with 8 tools and 4 guided prompts. */
 export function createMcpServer(): McpServer {
   const server = new McpServer({ name: "rem", version: TOOL_VERSION });
 
@@ -21,7 +22,7 @@ export function createMcpServer(): McpServer {
     {
       title: "Collect marketing intelligence (zero-key)",
       description:
-        "Collects public evidence from 10 zero-key collectors (website, tech stack + GTM, SEO/GEO, DNS/CT logs, Wayback history, App Store/Play, Apple EU Search Ads, Hacker News, ATS growth jobs, outbound UTM forensics). Returns run_id, deterministic 14-channel scorecard, evidence index [E#], and unknowns.",
+        "Collects public evidence from 11 zero-key collectors (website, tech stack + GTM, SEO/GEO, DNS/CT logs, Wayback history, App Store/Play, Apple EU Search Ads, Hacker News, ATS growth jobs, outbound UTM forensics, Meta Ad Library). Returns run_id, deterministic scorecard, evidence index [E#], and unknowns.",
       inputSchema: {
         url: z.string().describe("Website domain, full URL, App Store URL, or Google Play URL"),
         only: z.array(z.enum(COLLECTORS as [CollectorName, ...CollectorName[]])).optional().describe("Limit run to specific collectors (website always runs)"),
@@ -168,6 +169,26 @@ export function createMcpServer(): McpServer {
     async ({ run_id }) => {
       const bundle = await resolveRun(run_id);
       return textResult(JSON.stringify(buildPlaybookSpec(bundle), null, 2));
+    },
+  );
+
+  server.registerTool(
+    "rem_search_meta_ads",
+    {
+      title: "Search Meta Ad Library (zero-key)",
+      description:
+        "Searches Meta Ad Library across one or more comma-separated keywords or checkout footprints (e.g. \"lynk.id,mayar.id,scalev\") using the local zero-key meta-ads-collector Python helper, ranking winning ads by running days and creative variants.",
+      inputSchema: {
+        queries: z.string().describe('Comma-separated keywords or domains, e.g. "lynk.id,mayar.id,scalev"'),
+        country: z.string().optional().describe('2-letter ISO country code (default "ID")'),
+        status: z.enum(["active", "inactive", "all"]).optional().describe('Ad status filter (default "active")'),
+        limit: z.number().int().min(1).max(100).optional().describe("Max ads per query (default 25)"),
+      },
+    },
+    async ({ queries, country, status, limit }) => {
+      const list = queries.split(",").map(s => s.trim()).filter(Boolean);
+      const res = await searchMetaAdsBatch(list, { country, status, limit });
+      return textResult(`${res.markdown}\n\n## Top Ads JSON\n\n\`\`\`json\n${JSON.stringify(res.analysis.topAds.slice(0, 15), null, 2)}\n\`\`\``);
     },
   );
 

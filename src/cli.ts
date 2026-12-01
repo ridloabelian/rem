@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { runCanary } from "./canary.js";
 import { COLLECTORS, collectAll, TOOL_VERSION } from "./collectors/index.js";
+import { resolveMetaPython, searchMetaAdsBatch } from "./collectors/meta-ads.js";
 import { diffRuns, renderDiff } from "./core/diff.js";
 import type { CollectorName } from "./core/evidence.js";
 import { getPlaybook, listPlaybooks, loadHarness } from "./core/harness.js";
@@ -17,18 +18,24 @@ const HELP = `@ridloabelian/rem v${TOOL_VERSION}
 Free-first, hardened Reverse Engineering Marketing toolkit (CLI + MCP + SKILL.md).
 
 Usage:
-  rem <url>                                    Collect 10 zero-key sources & write report.md + evidence.json
+  rem <url>                                    Collect 11 zero-key sources & write report.md + evidence.json
+  rem meta-ads <queries>                       Scan Meta Ad Library keywords/footprints (zero-key)
   rem diff <domain_or_runA> [runB]             Compare two saved runs of a target
   rem validate <run_id_or_json> <report.md>    Validate a synthesized report against evidence rules
   rem save-report <run_id_or_json> <report.md> Validate and save a synthesized narrative report
   rem playbook [name]                          Print the analyst harness or a channel playbook
   rem doctor                                   Show local toolchain & collector readiness
-  rem canary [--targets a,b] [--out file]      Run live smoke check across all 10 collectors
+  rem canary [--targets a,b] [--out file]      Run live smoke check across all 11 collectors
   rem mcp                                      Start the stdio MCP server
 
 Options:
   --only <collectors>   Comma list: ${COLLECTORS.join(",")}
-  --out <dir|file>      Output directory (for scan) or markdown file (for canary)
+  --out <dir|file>      Output directory (scan) or output file (canary / meta-ads)
+  --country <code>      Meta Ad Library 2-letter ISO country code (default: ID)
+  --status <filter>     Meta Ad Library status: active, inactive, all (default: active)
+  --limit <n>           Max ads per Meta query (default: 25)
+  --sort <mode>         Meta Ad Library sort: impressions, relevancy (default: impressions)
+  --no-proxy            Pass --no-proxy to meta-ads-collector
   --json                Print structured JSON output to stdout
   --spec                Also write playbook.json alongside report.md & evidence.json
   --targets <list>      Canary domains (default: linear.app,stripe.com)
@@ -44,7 +51,7 @@ interface ParsedArgs {
 function parseArgs(argv: string[]): ParsedArgs {
   const pos: string[] = [];
   const flags: Record<string, string | boolean> = {};
-  const boolFlags = new Set(["json", "spec", "quiet", "help", "version"]);
+  const boolFlags = new Set(["json", "spec", "quiet", "help", "version", "no-proxy"]);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
     if (a === "-q") flags.quiet = true;
@@ -68,9 +75,15 @@ function parseArgs(argv: string[]): ParsedArgs {
 
 async function cmdDoctor(): Promise<number> {
   const h = loadHarness();
+  const metaPython = resolveMetaPython();
   console.log(`@ridloabelian/rem v${TOOL_VERSION} · node ${process.version}`);
   console.log(`✓ harness                  v${h.version} (${h.sha}) · ${listPlaybooks(h).length} playbooks`);
   console.log(`✓ zero-key collectors (${COLLECTORS.length}) ${COLLECTORS.join(", ")}`);
+  console.log(
+    metaPython
+      ? `✓ meta_ads helper          active via ${metaPython}`
+      : `· meta_ads helper          optional — install via python3 -m venv .venv-meta && .venv-meta/bin/pip install meta-ads-collector`,
+  );
   console.log(`✓ SSRF & injection guard   active (private IP + DNS checks, untrusted data scan)`);
   console.log(`· paid API keys            none required (100% zero-key mode active)`);
   return 0;
@@ -148,10 +161,31 @@ async function cmdCanary(flags: Record<string, string | boolean>): Promise<numbe
   const targets = typeof flags.targets === "string" ? flags.targets.split(",").map(s => s.trim()).filter(Boolean) : ["linear.app", "stripe.com"];
   const report = await runCanary(targets);
   if (typeof flags.out === "string") {
+    await mkdir(dirname(resolve(flags.out)), { recursive: true });
     await writeFile(resolve(flags.out), report.markdown);
   }
   console.log(flags.json ? JSON.stringify(report, null, 2) : report.markdown);
   return report.ok ? 0 : 1;
+}
+
+async function cmdMetaAds(queriesArg: string | undefined, flags: Record<string, string | boolean>): Promise<number> {
+  if (!queriesArg) throw new Error('Usage: rem meta-ads "lynk.id,mayar.id,scalev" [--country ID] [--limit 25]');
+  const queries = queriesArg.split(",").map(s => s.trim()).filter(Boolean);
+  const country = typeof flags.country === "string" ? flags.country : "ID";
+  const status = typeof flags.status === "string" ? (flags.status as "active" | "inactive" | "all") : "active";
+  const limit = typeof flags.limit === "string" ? Number(flags.limit) : 25;
+  const sortBy = typeof flags.sort === "string" ? (flags.sort as "impressions" | "relevancy") : "impressions";
+  const noProxy = Boolean(flags["no-proxy"]);
+
+  const res = await searchMetaAdsBatch(queries, { country, status, limit, sortBy, noProxy });
+  const output = flags.json ? JSON.stringify(res, null, 2) : res.markdown;
+  if (typeof flags.out === "string") {
+    const outPath = resolve(flags.out);
+    await mkdir(dirname(outPath), { recursive: true });
+    await writeFile(outPath, output);
+  }
+  console.log(output);
+  return res.queries.some(q => q.ok) ? 0 : 1;
 }
 
 async function main(argv: string[]): Promise<number> {
@@ -171,6 +205,7 @@ async function main(argv: string[]): Promise<number> {
     return -1;
   }
   if (cmd === "doctor") return cmdDoctor();
+  if (cmd === "meta-ads") return cmdMetaAds(pos[1], flags);
   if (cmd === "playbook") return cmdPlaybook(pos[1]);
   if (cmd === "diff") return cmdDiff(pos.slice(1), Boolean(flags.json));
   if (cmd === "validate") return cmdValidate(pos.slice(1));

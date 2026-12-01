@@ -18,12 +18,39 @@ export function buildScorecard(evidence: Evidence[], unknowns: Unknown[]): Chann
   const waybackEv = findEvidence(evidence, "wayback")[0];
   const appStoreEv = findEvidence(evidence, "apps", "App Store profile")[0];
   const playStoreEv = findEvidence(evidence, "apps", "Google Play profile")[0];
+  const metaAdsEv = findEvidence(evidence, "meta_ads")[0];
   const appleAdsEv = findEvidence(evidence, "apple_ads")[0];
   const hnEv = findEvidence(evidence, "hackernews")[0];
   const jobsEv = findEvidence(evidence, "jobs")[0];
   const adIntelEv = findEvidence(evidence, "ad_intel")[0];
 
   const byCat = (stackEv?.data.byCategory as Record<string, string[]> | undefined) ?? {};
+
+  // 0. Paid Meta Ads Library
+  if (metaAdsEv) {
+    const active = Number(metaAdsEv.data.activeCount ?? 0);
+    const total = Number(metaAdsEv.data.totalSampled ?? 0);
+    const winners60 = Number(metaAdsEv.data.winners60dCount ?? 0);
+    const longest = Number(metaAdsEv.data.longestRunningDays ?? 0);
+    rows.push({
+      channel: "paid_meta",
+      status: active > 0 ? "active" : "none",
+      strength: winners60 > 0 || active >= 10 ? 3 : active > 0 ? 2 : 0,
+      signal:
+        active > 0
+          ? `${active} active Meta ads in sample (${winners60} running 60d+, longest ${longest}d)`
+          : `0 active Meta ads found in sample (${total} checked)`,
+      evidence: [metaAdsEv.id],
+    });
+  } else {
+    rows.push({
+      channel: "paid_meta",
+      status: "unknown",
+      strength: 0,
+      signal: unknowns.find(u => u.collector === "meta_ads")?.reason ?? "Meta Ad Library unverified in zero-key run",
+      evidence: [],
+    });
+  }
 
   // 1. Paid Apple Search Ads
   if (appleAdsEv) {

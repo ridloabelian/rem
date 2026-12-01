@@ -14,6 +14,7 @@ import { createEmptyDiscovered, type CollectorContext } from "./context.js";
 import { runDnsInfraCollector } from "./dns-infra.js";
 import { runHackerNewsCollector } from "./hackernews.js";
 import { runJobsCollector } from "./jobs.js";
+import { runMetaAdsCollector } from "./meta-ads.js";
 import { runSeoGeoCollector } from "./seo-geo.js";
 import { runStackCollector } from "./stack.js";
 import { runWaybackCollector } from "./wayback.js";
@@ -30,9 +31,10 @@ export const COLLECTORS: CollectorName[] = [
   "hackernews",
   "jobs",
   "ad_intel",
+  "meta_ads",
 ];
 
-export const TOOL_VERSION = "0.1.0";
+export const TOOL_VERSION = "0.2.0";
 
 export interface CollectOptions {
   only?: CollectorName[];
@@ -51,16 +53,15 @@ const RUNNERS: Record<CollectorName, (ctx: CollectorContext) => Promise<void>> =
   hackernews: runHackerNewsCollector,
   jobs: runJobsCollector,
   ad_intel: runAdIntelCollector,
+  meta_ads: runMetaAdsCollector,
 };
 
 async function runOne(name: CollectorName, ctx: CollectorContext): Promise<CollectorRun> {
   const t0 = Date.now();
-  const evBefore = ctx.store.items.length;
-  const unkBefore = ctx.store.unknowns.length;
   try {
     await RUNNERS[name](ctx);
-    const evCount = ctx.store.items.length - evBefore;
-    const unkCount = ctx.store.unknowns.length - unkBefore;
+    const evCount = ctx.store.items.filter(e => e.collector === name).length;
+    const unkCount = ctx.store.unknowns.filter(u => u.collector === name).length;
     return {
       collector: name,
       status: evCount > 0 ? "ok" : unkCount > 0 ? "partial" : "skipped",
@@ -75,8 +76,8 @@ async function runOne(name: CollectorName, ctx: CollectorContext): Promise<Colle
       collector: name,
       status: "error",
       durationMs: Date.now() - t0,
-      evidenceCount: ctx.store.items.length - evBefore,
-      unknownCount: ctx.store.unknowns.length - unkBefore,
+      evidenceCount: ctx.store.items.filter(e => e.collector === name).length,
+      unknownCount: ctx.store.unknowns.filter(u => u.collector === name).length,
       error: msg,
     };
   }

@@ -1,4 +1,16 @@
 export { COLLECTORS, TOOL_VERSION as VERSION, collectAll as reverseEngineer, type CollectOptions } from "./collectors/index.js";
+export {
+  analyzeMetaAds,
+  resolveMetaPython,
+  searchMetaAds,
+  searchMetaAdsBatch,
+  type MetaAdsAdvertiserSummary,
+  type MetaAdsAnalysis,
+  type MetaAdsBatchResult,
+  type MetaAdsSearchOptions,
+  type MetaAdsSearchResult,
+  type NormalizedMetaAd,
+} from "./collectors/meta-ads.js";
 export type {
   ChannelName,
   ChannelScore,

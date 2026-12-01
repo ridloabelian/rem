@@ -6,17 +6,18 @@ description: >-
   SEO/GEO/tech stack/funnel/hiring/launches from one link, compare competitors,
   track changes over time, or export a clean-room 30-day playbook.json growth spec.
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Reverse Engineering Marketing (REM)
 
-REM collects verified public marketing evidence across **10 zero-API-key collectors** (`website`, `stack` + GTM containers, `seo_geo`, `dns_infra`, `wayback`, `apps`, `apple_ads`, `hackernews`, `jobs`, `ad_intel`) and lets your agent synthesize an evidence-cited growth teardown.
+REM collects verified public marketing evidence across **11 zero-API-key collectors** (`website`, `stack` + GTM containers, `seo_geo`, `dns_infra`, `wayback`, `apps`, `apple_ads`, `hackernews`, `jobs`, `ad_intel`, `meta_ads`) and lets your agent synthesize an evidence-cited growth teardown.
 
 ## Execution Paths
 
 1. **MCP Tools (Preferred when connected via `rem mcp`):**
-   - `rem_collect({ url })` — run collectors, compute deterministic 14-channel scorecard, return `run_id` and evidence index `[E#]`.
+   - `rem_collect({ url })` — run collectors, compute deterministic scorecard, return `run_id` and evidence index `[E#]`.
+   - `rem_search_meta_ads({ queries, country?, status?, limit? })` — scan Meta Ad Library keywords/checkout footprints via `meta-ads-collector`.
    - `rem_get_playbook({ name? })` — load the analyst harness (`system.md`, `guardrails.md`, `report-template.md`, `lessons.md`) or a channel playbook.
    - `rem_get_evidence({ run_id, ids?, collector? })` — inspect full JSON evidence before quoting.
    - `rem_validate_report({ run_id, markdown })` — run the strict evidence contract validator.
@@ -26,6 +27,7 @@ REM collects verified public marketing evidence across **10 zero-API-key collect
 
 2. **Direct CLI Fallback (Zero MCP needed):**
    - `node dist/cli.js <url> --spec` (or `npx @ridloabelian/rem <url> --spec`) — writes `report.md`, `evidence.json`, and `playbook.json`.
+   - `node dist/cli.js meta-ads "lynk.id,mayar.id,scalev" --country ID --limit 25` — scan Meta Ad Library keywords/footprints directly.
    - `node dist/cli.js playbook [name]` — prints the analyst harness or channel playbook.
    - `node dist/cli.js validate <run_id_or_json> <report.md>` — validates your draft report.
    - `node dist/cli.js save-report <run_id_or_json> <report.md>` — validates and persists your synthesized narrative report.

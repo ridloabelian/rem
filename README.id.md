@@ -4,15 +4,15 @@
 
 **Intelijen marketing *free-first* & terverifikasi dari satu link.**
 
-**Website & Funnel · Stack GTM & Martech · SEO & AI Search (GEO) · DNS/CT Logs · Riwayat Wayback · App Stores · Apple Search Ads (EU) · Hacker News · Lowongan Growth (ATS) · Spec `playbook.json`**
+**Website & Funnel · Stack GTM & Martech · SEO & AI Search (GEO) · DNS/CT Logs · Riwayat Wayback · App Stores · Apple Search Ads (EU) · Meta Ad Library · Hacker News · Lowongan Growth (ATS) · Spec `playbook.json`**
 
-[Mulai Cepat](#mulai-cepat) · [10 Collector Gratis](#10-collector-gratis-tanpa-api-key) · [MCP & Agent Skill](#mcp--agent-skill) · [Keamanan & Kontrak Evidence](#keamanan--kontrak-evidence) · [Status Canary Harian](COLLECTOR_STATUS.md) · [English README](README.md)
+[Mulai Cepat](#mulai-cepat) · [11 Collector Gratis](#11-collector-gratis-tanpa-api-key) · [MCP & Agent Skill](#mcp--agent-skill) · [Keamanan & Kontrak Evidence](#keamanan--kontrak-evidence) · [Status Canary Harian](COLLECTOR_STATUS.md) · [English README](README.md)
 
 </div>
 
 ---
 
-`@ridloabelian/rem` adalah toolkit *clean-room* berbasis TypeScript (CLI + stdio MCP server + portable `SKILL.md`) yang mengumpulkan bukti marketing publik dari satu URL atau domain — **100% gratis tanpa API key** — lalu menyusun scorecard deterministik 14 channel dan `playbook.json` yang siap langsung dieksekusi.
+`@ridloabelian/rem` adalah toolkit *clean-room* berbasis TypeScript (CLI + stdio MCP server + portable `SKILL.md`) yang mengumpulkan bukti marketing publik dari satu URL atau domain — **100% gratis tanpa API key** — lalu menyusun scorecard deterministik dan `playbook.json` yang siap langsung dieksekusi.
 
 AI agent Anda sendiri (Antigravity, Claude Code, Codex, Cursor, Gemini CLI) membaca `harness/` berversi dan menulis laporan strateginya secara langsung tanpa membutuhkan API key LLM terpisah.
 
@@ -50,7 +50,15 @@ Bandingkan perubahan kompetitor antar-waktu:
 node dist/cli.js diff linear.app
 ```
 
-## 10 Collector Gratis (Tanpa API Key)
+Opsional — helper Meta Ad Library tanpa API key (`meta-ads-collector`, MIT):
+
+```bash
+python3 -m venv .venv-meta
+.venv-meta/bin/pip install meta-ads-collector
+node dist/cli.js meta-ads "lynk.id,mayar.id,scalev" --country ID --limit 25
+```
+
+## 11 Collector Gratis (Tanpa API Key)
 
 Seluruh collector berikut berjalan langsung tanpa biaya API (`$0`):
 
@@ -65,7 +73,8 @@ Seluruh collector berikut berjalan langsung tanpa biaya API (`$0`):
 | 7 | `apple_ads` | Pemeriksaan Apple EU DSA Ad Repository (selalu mencatat wilayah non-EU secara jujur sebagai `Unknown`) |
 | 8 | `hackernews` | Pencarian Algolia Hacker News yang cocok dengan domain, jumlah `Show HN`, dan skor tertinggi |
 | 9 | `jobs` | Papan lowongan publik (Greenhouse, Ashby, Lever) yang diklasifikasikan menjadi `paid_acquisition`, `seo_content`, `sales_gtm`, dan `community_devrel` |
-| 10 | `ad_intel` | Forensik parameter `UTM` & token atribusi Apple (`ppid`/`ct`/`pt`) pada link keluar + tautan cek manual (`manualCheck`) ke Meta, Google, LinkedIn Ad Library, dan Reddit |
+| 10 | `ad_intel` | Forensik parameter `UTM` & token atribusi Apple (`ppid`/`ct`/`pt`) pada link keluar + tautan cek manual (`manualCheck`) ke Google, LinkedIn Ad Library, dan Reddit |
+| 11 | `meta_ads` | Collector Meta Ad Library tanpa API key via `meta-ads-collector` opsional (iklan aktif, pemenang 60+ hari, variasi kreatif, hook, landing URL) dengan fallback `Unknown` jujur saat ter-rate-limit atau belum terpasang |
 
 ## MCP & Agent Skill
 
@@ -84,7 +93,7 @@ REM menyediakan stdio MCP server resmi (`@modelcontextprotocol/sdk`) lewat `rem 
 }
 ```
 
-**7 MCP Tools:** `rem_collect`, `rem_get_evidence`, `rem_get_playbook`, `rem_validate_report`, `rem_save_report`, `rem_compare_runs`, `rem_export_spec`.
+**8 MCP Tools:** `rem_collect`, `rem_search_meta_ads`, `rem_get_evidence`, `rem_get_playbook`, `rem_validate_report`, `rem_save_report`, `rem_compare_runs`, `rem_export_spec`.
 
 **4 Guided Prompts:** `investigate_company`, `compare_competitors`, `what_changed`, `steal_the_playbook`.
 

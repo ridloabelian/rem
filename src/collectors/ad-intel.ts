@@ -53,12 +53,6 @@ export async function runAdIntelCollector(ctx: CollectorContext): Promise<void> 
 
   ctx.store.unknown(
     "ad_intel",
-    "paid_meta",
-    "Meta Ad Library requires interactive browser check or external collector in zero-key mode",
-    `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&q=${q}`,
-  );
-  ctx.store.unknown(
-    "ad_intel",
     "paid_google",
     "Google Ads Transparency Center requires interactive browser check in zero-key mode",
     `https://adstransparency.google.com/?domain=${d}`,

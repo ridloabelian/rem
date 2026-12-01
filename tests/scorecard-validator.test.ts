@@ -51,11 +51,30 @@ function makeSampleBundle(): EvidenceBundle {
 describe("scorecard, validator, diff & playbook spec", () => {
   it("never marks missing sources as 'none' and preserves cited evidence IDs", () => {
     const bundle = makeSampleBundle();
+    const meta = bundle.scorecard.find(c => c.channel === "paid_meta");
+    expect(meta?.status).toBe("unknown");
     const apple = bundle.scorecard.find(c => c.channel === "paid_apple");
     expect(apple?.status).toBe("unknown");
     const seo = bundle.scorecard.find(c => c.channel === "seo");
     expect(seo?.status).toBe("active");
     expect(seo?.evidence).toEqual(["E4"]);
+  });
+
+  it("marks paid_meta active when meta_ads evidence is present", () => {
+    const bundle = makeSampleBundle();
+    bundle.evidence.push({
+      id: "E6",
+      observedAt: "2026-12-01T00:00:00.000Z",
+      collector: "meta_ads",
+      kind: "observation",
+      title: "Meta Ad Library sample (5 active in 5 sampled)",
+      data: { totalSampled: 5, activeCount: 5, winners60dCount: 2, longestRunningDays: 75 },
+    });
+    const card = buildScorecard(bundle.evidence, bundle.unknowns);
+    const meta = card.find(c => c.channel === "paid_meta");
+    expect(meta?.status).toBe("active");
+    expect(meta?.strength).toBe(3);
+    expect(meta?.evidence).toEqual(["E6"]);
   });
 
   it("flags dangling citations, invented spend, and missing required sections", () => {

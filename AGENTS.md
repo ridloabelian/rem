@@ -1,6 +1,6 @@
 # Repository Guidelines (`@ridloabelian/rem`)
 
-REM is a clean-room, free-first Reverse Engineering Marketing toolkit exposing a CLI, stdio MCP server, and portable `SKILL.md` backed by 10 zero-API-key collectors and a versioned analyst harness.
+REM is a clean-room, free-first Reverse Engineering Marketing toolkit exposing a CLI, stdio MCP server, and portable `SKILL.md` backed by 11 zero-API-key collectors and a versioned analyst harness.
 
 ## Evidence & Security Contract
 
@@ -12,7 +12,7 @@ REM is a clean-room, free-first Reverse Engineering Marketing toolkit exposing a
 ## Architecture
 
 - `src/core/`: `security.ts`, `http.ts`, `target.ts`, `evidence.ts`, `harness.ts`, `scorecard.ts`, `runs.ts`, `diff.ts`, `playbook-spec.ts`.
-- `src/collectors/`: 10 modular zero-key collectors (`website`, `stack`, `seo-geo`, `dns-infra`, `wayback`, `apps`, `apple-ads`, `hackernews`, `jobs`, `ad-intel`) + `index.ts`.
+- `src/collectors/`: 11 modular zero-key collectors (`website`, `stack`, `seo-geo`, `dns-infra`, `wayback`, `apps`, `apple-ads`, `hackernews`, `jobs`, `ad-intel`, `meta-ads`) + `index.ts`.
 - `src/report/`: deterministic `markdown.ts` renderer + `validate.ts` eval gate.
 - `src/canary.ts`: live multi-target smoke check generating `COLLECTOR_STATUS.md`.
 - `src/mcp.ts` & `src/cli.ts`: official `@modelcontextprotocol/sdk` stdio MCP server & Node CLI.

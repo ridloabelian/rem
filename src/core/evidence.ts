@@ -11,9 +11,11 @@ export type CollectorName =
   | "apple_ads"
   | "hackernews"
   | "jobs"
-  | "ad_intel";
+  | "ad_intel"
+  | "meta_ads";
 
 export type ChannelName =
+  | "paid_meta"
   | "paid_apple"
   | "paid_pixels"
   | "seo"

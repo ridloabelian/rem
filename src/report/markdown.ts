@@ -1,6 +1,7 @@
 import type { ChannelScore, EvidenceBundle } from "../core/evidence.js";
 
 const CHANNEL_LABELS: Record<string, string> = {
+  paid_meta: "Paid · Meta Ads Library",
   paid_apple: "Paid · Apple Search Ads",
   paid_pixels: "Paid · Pixels & Attribution",
   seo: "SEO",
@@ -71,7 +72,7 @@ export function renderMarkdown(bundle: EvidenceBundle, opts: { narrative?: strin
     ["Website & Funnel", ["website"]],
     ["Tech Stack & Pixels", ["stack", "dns_infra"]],
     ["SEO & AI Search (GEO)", ["seo_geo"]],
-    ["Paid Transparency & Attribution", ["ad_intel", "apple_ads"]],
+    ["Paid Transparency & Attribution", ["meta_ads", "ad_intel", "apple_ads"]],
     ["App Stores & Launches", ["apps", "hackernews"]],
     ["Growth Hiring", ["jobs"]],
     ["Positioning History", ["wayback"]],

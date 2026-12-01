@@ -1,7 +1,7 @@
 {
   "name": "@ridloabelian/rem",
-  "version": "0.1.0",
-  "description": "Free-first, hardened Reverse Engineering Marketing toolkit (CLI + MCP + SKILL.md) with 10 zero-key collectors, strict evidence contracts, evals & daily canary CI.",
+  "version": "0.2.0",
+  "description": "Free-first, hardened Reverse Engineering Marketing toolkit (CLI + MCP + SKILL.md) with 11 zero-key collectors, strict evidence contracts, evals & daily canary CI.",
   "license": "MIT",
   "type": "module",
   "bin": {

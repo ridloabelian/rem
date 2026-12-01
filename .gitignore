@@ -1,6 +1,7 @@
 node_modules/
 dist/
 rem-reports/
+.venv-meta/
 .env
 .env.*
 *.log

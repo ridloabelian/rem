@@ -1,0 +1,65 @@
+{
+  "name": "@ridloabelian/rem",
+  "version": "0.1.0",
+  "description": "Free-first, hardened Reverse Engineering Marketing toolkit (CLI + MCP + SKILL.md) with 10 zero-key collectors, strict evidence contracts, evals & daily canary CI.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "rem": "dist/cli.js"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "harness",
+    "skills",
+    "README.md",
+    "README.id.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "marketing",
+    "reverse-engineering",
+    "competitor-analysis",
+    "growth-engineering",
+    "seo",
+    "geo",
+    "mcp",
+    "mcp-server",
+    "agent-skills"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ridloabelian/rem.git"
+  },
+  "homepage": "https://github.com/ridloabelian/rem#readme",
+  "bugs": {
+    "url": "https://github.com/ridloabelian/rem/issues"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && chmod +x dist/cli.js",
+    "dev": "tsx src/cli.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "eval": "tsx evals/run.ts",
+    "canary": "tsx src/cli.ts canary --targets linear.app,stripe.com --out COLLECTOR_STATUS.md",
+    "prepublishOnly": "npm run typecheck && npm test && npm run eval && npm run build"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "node-html-parser": "^9.0.7",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

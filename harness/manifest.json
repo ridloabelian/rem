@@ -1,0 +1,17 @@
+{
+  "name": "ridloabelian-rem-harness",
+  "version": "1.0.0",
+  "description": "Versioned, clean-room analyst harness for @ridloabelian/rem. Every generated report records this version and deterministic SHA-256 hash.",
+  "files": [
+    "system.md",
+    "guardrails.md",
+    "report-template.md",
+    "lessons.md",
+    "playbooks/seo-geo.md",
+    "playbooks/stack-tracking.md",
+    "playbooks/funnel-monetization.md",
+    "playbooks/launches-apps.md",
+    "playbooks/hiring-signals.md",
+    "playbooks/paid-transparency.md"
+  ]
+}

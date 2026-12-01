@@ -1,0 +1,34 @@
+name: Daily Collector Canary
+
+on:
+  schedule:
+    - cron: "0 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  canary:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Run live collector canary against benchmark domains
+        run: node dist/cli.js canary --targets linear.app,stripe.com --out COLLECTOR_STATUS.md
+      - name: Commit updated COLLECTOR_STATUS.md
+        run: |
+          if [ -n "$(git status --porcelain COLLECTOR_STATUS.md)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add COLLECTOR_STATUS.md
+            git commit -m "chore(canary): update daily collector status matrix"
+            git push
+          else
+            echo "No changes to COLLECTOR_STATUS.md"
+          fi

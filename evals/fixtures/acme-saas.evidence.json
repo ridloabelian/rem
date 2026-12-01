@@ -1,0 +1,131 @@
+{
+  "tool": { "name": "rem", "version": "0.1.0" },
+  "harness": { "version": "1.0.0", "sha": "offline-eval" },
+  "target": {
+    "input": "acme-saas.example",
+    "url": "https://acme-saas.example",
+    "domain": "acme-saas.example",
+    "brand": "Acme Saas",
+    "slug": "acme-saas"
+  },
+  "generatedAt": "2026-12-01T00:00:00.000Z",
+  "brand": "Acme Saas",
+  "discovered": {
+    "ctas": ["Start free", "Book a demo"],
+    "socials": { "x": "acmesaas" },
+    "appStoreIds": [],
+    "playStoreIds": [],
+    "atsUrls": ["https://boards.greenhouse.io/acmesaas"],
+    "gtmIds": ["GTM-ABC1234"],
+    "outboundLinks": ["https://acme-saas.example/?utm_source=partner&utm_campaign=launch"],
+    "hasPricingPage": true,
+    "hasDemoOrSales": true,
+    "hasAffiliatePage": true,
+    "hasFreePlanOrTrial": true,
+    "hasCommunityLinks": true,
+    "founderNames": ["Nadia Hasan"],
+    "logos": []
+  },
+  "scorecard": [
+    { "channel": "seo", "status": "active", "strength": 3, "signal": "420 sitemap URLs, 2 programmatic families, 12 comparison URLs, 45 updated in 90d", "evidence": ["E4"] },
+    { "channel": "geo", "status": "active", "strength": 3, "signal": "llms.txt published; AI crawlers: 3 explicitly allowed, 0 blocked", "evidence": ["E5", "E6"] },
+    { "channel": "sales_led", "status": "active", "strength": 2, "signal": "Hybrid PLG + sales-led (free plan/trial alongside demo/contact sales CTAs)", "evidence": ["E2"] },
+    { "channel": "paid_pixels", "status": "signal_only", "strength": 2, "signal": "Pixels/SDKs installed (Meta Pixel, Google Ads, LinkedIn Insight); check ad libraries for active spend", "evidence": ["E3"] },
+    { "channel": "hiring_growth", "status": "active", "strength": 2, "signal": "4 open growth/GTM roles out of 18 total (greenhouse)", "evidence": ["E8"] }
+  ],
+  "evidence": [
+    {
+      "id": "E1",
+      "observedAt": "2026-12-01T00:00:00.000Z",
+      "collector": "website",
+      "kind": "observation",
+      "title": "Homepage positioning: \"Automate customer ops for lean teams\"",
+      "url": "https://acme-saas.example",
+      "data": { "h1": ["Automate customer ops for lean teams"], "ctas": ["Start free", "Book a demo"], "founderNames": ["Nadia Hasan"] }
+    },
+    {
+      "id": "E2",
+      "observedAt": "2026-12-01T00:00:00.000Z",
+      "collector": "website",
+      "kind": "observation",
+      "title": "Pricing & offer signals",
+      "url": "https://acme-saas.example/pricing",
+      "data": { "hasPricingPage": true, "hasFreePlanOrTrial": true, "hasDemoOrSales": true, "hasAffiliatePage": true, "hasCommunityLinks": true }
+    },
+    {
+      "id": "E3",
+      "observedAt": "2026-12-01T00:00:00.000Z",
+      "collector": "stack",
+      "kind": "observation",
+      "title": "Detected martech & pixels (6 tools, incl. GTM GTM-ABC1234)",
+      "url": "https://acme-saas.example",
+      "data": {
+        "byCategory": {
+          "ads": ["Meta Pixel", "Google Ads", "LinkedIn Insight"],
+          "abm_sales": ["RB2B"],
+          "lifecycle": ["Customer.io"],
+          "affiliate": ["Rewardful"]
+        }
+      }
+    },
+    {
+      "id": "E4",
+      "observedAt": "2026-12-01T00:00:00.000Z",
+      "collector": "seo_geo",
+      "kind": "derivation",
+      "title": "Sitemap structure (420 URLs, 2 programmatic families)",
+      "url": "https://acme-saas.example/sitemap.xml",
+      "data": {
+        "totalUrls": 420,
+        "programmaticFamilies": [
+          { "pattern": "/integrations/{slug}", "count": 90, "sample": ["/integrations/slack"] },
+          { "pattern": "/templates/{slug}", "count": 140, "sample": ["/templates/onboarding"] }
+        ],
+        "comparisonPages": 12,
+        "updatedLast90d": 45
+      }
+    },
+    {
+      "id": "E5",
+      "observedAt": "2026-12-01T00:00:00.000Z",
+      "collector": "seo_geo",
+      "kind": "observation",
+      "title": "llms.txt published for AI search",
+      "url": "https://acme-saas.example/llms.txt",
+      "data": { "hasLlmsTxt": true, "hasLlmsFullTxt": false }
+    },
+    {
+      "id": "E6",
+      "observedAt": "2026-12-01T00:00:00.000Z",
+      "collector": "seo_geo",
+      "kind": "observation",
+      "title": "AI crawler stance (robots.txt: 3 allowed, 0 blocked)",
+      "url": "https://acme-saas.example/robots.txt",
+      "data": { "allowedCount": 3, "blockedCount": 0 }
+    },
+    {
+      "id": "E7",
+      "observedAt": "2026-12-01T00:00:00.000Z",
+      "collector": "hackernews",
+      "kind": "derivation",
+      "title": "Hacker News traction (8 stories, best 210 points)",
+      "url": "https://hn.algolia.com/?q=acme-saas.example",
+      "data": { "totalHits": 8, "showHnCount": 2, "bestPoints": 210 }
+    },
+    {
+      "id": "E8",
+      "observedAt": "2026-12-01T00:00:00.000Z",
+      "collector": "jobs",
+      "kind": "derivation",
+      "title": "Open growth & marketing roles (4/18 via greenhouse)",
+      "url": "https://boards.greenhouse.io/acmesaas",
+      "data": { "provider": "greenhouse", "totalOpenRoles": 18, "marketingRolesCount": 4, "breakdown": { "seo_content": 2, "sales_gtm": 2 } }
+    }
+  ],
+  "unknowns": [
+    { "channel": "paid_meta", "collector": "ad_intel", "reason": "Meta Ad Library requires interactive check in zero-key mode", "manualCheck": "https://www.facebook.com/ads/library/?q=Acme%20Saas" }
+  ],
+  "content": [],
+  "securityFlags": [],
+  "collectors": []
+}

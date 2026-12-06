@@ -132,4 +132,135 @@ describe("scorecard, validator, diff & playbook spec", () => {
     const diff = diffRuns(bundle, newer);
     expect(diff.metrics.find(m => m.name === "Sitemap URLs")?.delta).toBe(60);
   });
+
+  it("scores paid_apple accurately and avoids mislabeling unverified checks as none", () => {
+    const activeBundle = makeSampleBundle();
+    activeBundle.evidence.push({
+      id: "E6",
+      observedAt: "2026-12-01T00:00:00.000Z",
+      collector: "apple_ads",
+      kind: "observation",
+      title: "Apple Search Ads EU check",
+      data: { adsChecked: true, totalAds: 130, activeAds: 25, countries: ["DE", "FR", "IT"] },
+    });
+    const activeCard = buildScorecard(activeBundle.evidence, activeBundle.unknowns);
+    const activeApple = activeCard.find(c => c.channel === "paid_apple");
+    expect(activeApple?.status).toBe("active");
+    expect(activeApple?.strength).toBe(3);
+    expect(activeApple?.signal).toContain("25 active EU App Store ads");
+    expect(activeApple?.signal).toContain("3 EU countries");
+
+    const histBundle = makeSampleBundle();
+    histBundle.evidence.push({
+      id: "E6",
+      observedAt: "2026-12-01T00:00:00.000Z",
+      collector: "apple_ads",
+      kind: "observation",
+      title: "Apple Search Ads EU check",
+      data: { adsChecked: true, totalAds: 12, activeAds: 0, countries: ["FR"] },
+    });
+    const histApple = buildScorecard(histBundle.evidence, histBundle.unknowns).find(c => c.channel === "paid_apple");
+    expect(histApple?.status).toBe("signal_only");
+    expect(histApple?.strength).toBe(1);
+
+    const zeroBundle = makeSampleBundle();
+    zeroBundle.evidence.push({
+      id: "E6",
+      observedAt: "2026-12-01T00:00:00.000Z",
+      collector: "apple_ads",
+      kind: "observation",
+      title: "Apple Search Ads EU check",
+      data: { adsChecked: true, totalAds: 0, activeAds: 0, countries: [] },
+    });
+    const zeroApple = buildScorecard(zeroBundle.evidence, zeroBundle.unknowns).find(c => c.channel === "paid_apple");
+    expect(zeroApple?.status).toBe("none");
+    expect(zeroApple?.strength).toBe(0);
+
+    const unverifiedBundle = makeSampleBundle();
+    unverifiedBundle.unknowns.push(
+      { collector: "apple_ads", channel: "paid_apple_non_eu", reason: "Non-EU unknown" },
+      { collector: "apple_ads", channel: "paid_apple", reason: "Ad endpoint blocked" },
+    );
+    unverifiedBundle.evidence.push({
+      id: "E6",
+      observedAt: "2026-12-01T00:00:00.000Z",
+      collector: "apple_ads",
+      kind: "observation",
+      title: "Apple Search Ads EU check",
+      data: { adsChecked: false, totalAds: 0, activeAds: 0 },
+    });
+    const unverifiedApple = buildScorecard(unverifiedBundle.evidence, unverifiedBundle.unknowns).find(
+      c => c.channel === "paid_apple",
+    );
+    expect(unverifiedApple?.status).toBe("unknown");
+    expect(unverifiedApple?.signal).toBe("Ad endpoint blocked");
+  });
+
+  it("tracks Meta & Apple EU ads in diffRuns and paidTransparency in buildPlaybookSpec", () => {
+    const older = makeSampleBundle();
+    expect(buildPlaybookSpec(older).paidTransparency).toEqual({ metaAds: null, appleEuAds: null });
+
+    older.evidence.push(
+      {
+        id: "E6",
+        observedAt: "2026-12-01T00:00:00.000Z",
+        collector: "meta_ads",
+        kind: "observation",
+        title: "Meta Ad Library sample",
+        data: {
+          activeCount: 4,
+          winners60dCount: 1,
+          longestRunningDays: 65,
+          topAds: [{ hook: "Ship faster", landingDomain: "acme.io" }],
+        },
+      },
+      {
+        id: "E7",
+        observedAt: "2026-12-01T00:00:00.000Z",
+        collector: "apple_ads",
+        kind: "observation",
+        title: "Apple Search Ads EU check",
+        data: { adsChecked: true, totalAds: 20, activeAds: 3, countries: ["DE", "IT"] },
+      },
+    );
+
+    const spec = buildPlaybookSpec(older);
+    expect(spec.paidTransparency.metaAds).toEqual({
+      activeCount: 4,
+      winners60dCount: 1,
+      longestRunningDays: 65,
+      topHooks: ["Ship faster"],
+      landingDomains: ["acme.io"],
+    });
+    expect(spec.paidTransparency.appleEuAds).toEqual({
+      totalAds: 20,
+      activeAds: 3,
+      countries: ["DE", "IT"],
+    });
+
+    const newer = makeSampleBundle();
+    newer.evidence.push(
+      {
+        id: "E6",
+        observedAt: "2026-12-08T00:00:00.000Z",
+        collector: "meta_ads",
+        kind: "observation",
+        title: "Meta Ad Library sample",
+        data: { activeCount: 9, winners60dCount: 3, longestRunningDays: 72 },
+      },
+      {
+        id: "E7",
+        observedAt: "2026-12-08T00:00:00.000Z",
+        collector: "apple_ads",
+        kind: "observation",
+        title: "Apple Search Ads EU check",
+        data: { adsChecked: true, totalAds: 30, activeAds: 8, countries: ["DE", "FR", "IT"] },
+      },
+    );
+
+    const diff = diffRuns(older, newer);
+    expect(diff.metrics.find(m => m.name === "Meta active ads")?.delta).toBe(5);
+    expect(diff.metrics.find(m => m.name === "Meta 60d+ winners")?.delta).toBe(2);
+    expect(diff.metrics.find(m => m.name === "Apple EU active ads")?.delta).toBe(5);
+  });
 });

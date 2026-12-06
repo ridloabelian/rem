@@ -1,6 +1,8 @@
 #!/usr/bin/env node
+import { realpathSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { runCanary } from "./canary.js";
 import { COLLECTORS, collectAll, TOOL_VERSION } from "./collectors/index.js";
 import { resolveMetaPython, searchMetaAdsBatch } from "./collectors/meta-ads.js";
@@ -8,7 +10,7 @@ import { diffRuns, renderDiff } from "./core/diff.js";
 import type { CollectorName } from "./core/evidence.js";
 import { getPlaybook, listPlaybooks, loadHarness } from "./core/harness.js";
 import { buildPlaybookSpec } from "./core/playbook-spec.js";
-import { loadRun, resolveRun, runId, runsForDomain, saveReport, saveRun } from "./core/runs.js";
+import { loadRun, resolveRun, runsForDomain, saveReport, saveRun } from "./core/runs.js";
 import { startMcpServer } from "./mcp.js";
 import { renderMarkdown } from "./report/markdown.js";
 import { validateReport } from "./report/validate.js";
@@ -43,12 +45,12 @@ Options:
   -h, --help            Show this help
   -v, --version         Print version`;
 
-interface ParsedArgs {
+export interface ParsedArgs {
   _: string[];
   flags: Record<string, string | boolean>;
 }
 
-function parseArgs(argv: string[]): ParsedArgs {
+export function parseArgs(argv: string[]): ParsedArgs {
   const pos: string[] = [];
   const flags: Record<string, string | boolean> = {};
   const boolFlags = new Set(["json", "spec", "quiet", "help", "version", "no-proxy"]);
@@ -140,8 +142,7 @@ async function cmdSaveReport(refs: string[], outFlag?: string | boolean): Promis
     console.error(JSON.stringify(result, null, 2));
     return 1;
   }
-  const id = runId(bundle);
-  await saveRun(bundle);
+  const { id } = await saveRun(bundle);
   const rendered = renderMarkdown(bundle, { narrative });
   await saveReport(id, rendered, { engine: "cli-agent" });
   const outDir = resolve(
@@ -174,6 +175,9 @@ async function cmdMetaAds(queriesArg: string | undefined, flags: Record<string, 
   const country = typeof flags.country === "string" ? flags.country : "ID";
   const status = typeof flags.status === "string" ? (flags.status as "active" | "inactive" | "all") : "active";
   const limit = typeof flags.limit === "string" ? Number(flags.limit) : 25;
+  if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+    throw new Error("--limit must be an integer between 1 and 100");
+  }
   const sortBy = typeof flags.sort === "string" ? (flags.sort as "impressions" | "relevancy") : "impressions";
   const noProxy = Boolean(flags["no-proxy"]);
 
@@ -192,13 +196,17 @@ async function main(argv: string[]): Promise<number> {
   const { _: pos, flags } = parseArgs(argv);
   const cmd = pos[0];
 
-  if (!cmd || flags.help) {
+  if (flags.help) {
     console.log(HELP);
-    return cmd ? 0 : 1;
+    return 0;
   }
   if (flags.version) {
     console.log(TOOL_VERSION);
     return 0;
+  }
+  if (!cmd) {
+    console.log(HELP);
+    return 1;
   }
   if (cmd === "mcp") {
     await startMcpServer();
@@ -250,12 +258,24 @@ async function main(argv: string[]): Promise<number> {
   return 0;
 }
 
-main(process.argv.slice(2)).then(
-  code => {
-    if (code >= 0) process.exitCode = code;
-  },
-  err => {
-    console.error(`error: ${err instanceof Error ? err.message : err}`);
-    process.exitCode = 1;
-  },
-);
+const isMain = (() => {
+  const entry = process.argv[1];
+  if (!entry) return false;
+  try {
+    return realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+})();
+
+if (isMain) {
+  main(process.argv.slice(2)).then(
+    code => {
+      if (code >= 0) process.exitCode = code;
+    },
+    err => {
+      console.error(`error: ${err instanceof Error ? err.message : err}`);
+      process.exitCode = 1;
+    },
+  );
+}

@@ -4,7 +4,7 @@ function findEvidence(evidence: Evidence[], collector: string, titlePrefix?: str
   return evidence.filter(e => e.collector === collector && (!titlePrefix || e.title.startsWith(titlePrefix)));
 }
 
-/** Computes a deterministic 14-channel marketing scorecard purely from collected evidence and unknowns. */
+/** Computes a deterministic 15-channel marketing scorecard purely from collected evidence and unknowns. */
 export function buildScorecard(evidence: Evidence[], unknowns: Unknown[]): ChannelScore[] {
   const rows: ChannelScore[] = [];
   const websitePricing = findEvidence(evidence, "website", "Pricing & offer signals")[0];
@@ -54,24 +54,43 @@ export function buildScorecard(evidence: Evidence[], unknowns: Unknown[]): Chann
 
   // 1. Paid Apple Search Ads
   if (appleAdsEv) {
+    const adsChecked = appleAdsEv.data.adsChecked !== false;
     const total = Number(appleAdsEv.data.totalAds ?? 0);
     const active = Number(appleAdsEv.data.activeAds ?? 0);
-    rows.push({
-      channel: "paid_apple",
-      status: active > 0 ? "active" : total > 0 ? "signal_only" : "none",
-      strength: active >= 50 ? 3 : active > 0 ? 2 : 0,
-      signal:
-        active > 0
-          ? `${active} active EU App Store ads (${total} total in repository sample)`
-          : "No App Store ads observed in EU Ad Repository (non-EU regions unknown)",
-      evidence: [appleAdsEv.id],
-    });
+    if (!adsChecked) {
+      rows.push({
+        channel: "paid_apple",
+        status: "unknown",
+        strength: 0,
+        signal:
+          unknowns.find(u => u.collector === "apple_ads" && u.channel === "paid_apple")?.reason ??
+          "Apple Search Ads EU ads check unavailable",
+        evidence: [appleAdsEv.id],
+      });
+    } else {
+      const countries = Array.isArray(appleAdsEv.data.countries) ? (appleAdsEv.data.countries as string[]) : [];
+      const countryNote = countries.length ? ` across ${countries.length} EU countries` : "";
+      rows.push({
+        channel: "paid_apple",
+        status: active > 0 ? "active" : total > 0 ? "signal_only" : "none",
+        strength: active >= 20 ? 3 : active > 0 ? 2 : total > 0 ? 1 : 0,
+        signal:
+          active > 0
+            ? `${active} active EU App Store ads in last 30d (${total} total${countryNote}; non-EU unknown)`
+            : total > 0
+              ? `${total} historical EU App Store ads in repository (0 active in last 30d; non-EU unknown)`
+              : "No App Store ads observed in EU Ad Repository (non-EU regions unknown)",
+        evidence: [appleAdsEv.id],
+      });
+    }
   } else {
     rows.push({
       channel: "paid_apple",
       status: "unknown",
       strength: 0,
-      signal: unknowns.find(u => u.collector === "apple_ads")?.reason ?? "Apple Search Ads EU check skipped or unavailable",
+      signal:
+        unknowns.find(u => u.collector === "apple_ads" && u.channel === "paid_apple")?.reason ??
+        "Apple Search Ads EU check skipped or unavailable",
       evidence: [],
     });
   }

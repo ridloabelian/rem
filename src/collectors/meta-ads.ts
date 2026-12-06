@@ -243,14 +243,24 @@ export function analyzeMetaAds(rawAds: unknown[], opts: { nowMs?: number; query?
   };
 }
 
-/** Runs meta-ads-collector safely via execFile (no shell interpolation) and parses results. */
-export async function searchMetaAds(query: string, opts: MetaAdsSearchOptions = {}): Promise<MetaAdsSearchResult> {
-  const cleanQuery = query.trim();
-  const country = (opts.country ?? process.env.REM_META_COUNTRY ?? "US").toUpperCase();
+interface NormalizedMetaSearchOptions {
+  country: string;
+  status: "active" | "inactive" | "all";
+  limit: number;
+  sortBy: "impressions" | "relevancy";
+  noProxy: boolean;
+  timeoutMs: number;
+}
+
+function normalizeMetaSearchOptions(
+  opts: MetaAdsSearchOptions,
+  defaultCountry: string,
+): NormalizedMetaSearchOptions {
+  const country = (opts.country ?? defaultCountry).trim().toUpperCase();
   const status = opts.status ?? "active";
-  const limit = Math.min(100, Math.max(1, Math.floor(opts.limit ?? 25)));
   const sortBy = opts.sortBy ?? "impressions";
-  const manualCheck = metaAdLibrarySearchUrl(cleanQuery, country);
+  const rawLimit = opts.limit ?? 25;
+  const limit = Number.isFinite(rawLimit) ? Math.min(100, Math.max(1, Math.floor(rawLimit))) : 25;
 
   if (!/^[A-Z]{2}$/.test(country)) {
     throw new Error(`Invalid country code "${country}". Use a 2-letter ISO code (e.g. ID, US).`);
@@ -258,20 +268,37 @@ export async function searchMetaAds(query: string, opts: MetaAdsSearchOptions = 
   if (!["active", "inactive", "all"].includes(status)) {
     throw new Error(`Invalid Meta Ad status "${status}".`);
   }
+  if (!["impressions", "relevancy"].includes(sortBy)) {
+    throw new Error(`Invalid Meta Ad sort mode "${sortBy}".`);
+  }
 
+  return {
+    country,
+    status,
+    limit,
+    sortBy,
+    noProxy: Boolean(opts.noProxy),
+    timeoutMs: opts.timeoutMs ?? 45_000,
+  };
+}
+
+async function fetchRawMetaAds(
+  query: string,
+  opts: NormalizedMetaSearchOptions,
+  tmpPrefix = "rem-meta-",
+): Promise<{ ok: true; rawAds: unknown[]; manualCheck: string } | { ok: false; error: string; manualCheck: string }> {
+  const cleanQuery = query.trim();
+  const manualCheck = metaAdLibrarySearchUrl(cleanQuery, opts.country);
   const pythonBin = resolveMetaPython();
   if (!pythonBin) {
     return {
       ok: false,
-      query: cleanQuery,
-      country,
-      rawCount: 0,
       error: "meta-ads-collector Python helper not installed locally (.venv-meta/bin/python or REM_META_PYTHON missing)",
       manualCheck,
     };
   }
 
-  const dir = await mkdtemp(join(tmpdir(), "rem-meta-"));
+  const dir = await mkdtemp(join(tmpdir(), tmpPrefix));
   const outFile = join(dir, "ads.json");
   try {
     const args = [
@@ -280,52 +307,65 @@ export async function searchMetaAds(query: string, opts: MetaAdsSearchOptions = 
       "-q",
       cleanQuery,
       "-c",
-      country,
+      opts.country,
       "-n",
-      String(limit),
+      String(opts.limit),
       "--status",
-      status,
+      opts.status,
       "--ad-type",
       "all",
       "--sort-by",
-      sortBy,
+      opts.sortBy,
       ...(opts.noProxy ? ["--no-proxy"] : []),
       "-o",
       outFile,
     ];
     await execFileAsync(pythonBin, args, {
-      timeout: opts.timeoutMs ?? 45_000,
+      timeout: opts.timeoutMs,
       maxBuffer: 4 * 1024 * 1024,
     });
     const raw = JSON.parse(await readFile(outFile, "utf8")) as unknown;
-    const rawAds = Array.isArray(raw) ? raw : ((raw as { ads?: unknown[] }).ads ?? []);
-    const tagged = rawAds.map(a => (a && typeof a === "object" ? { ...(a as object), __query: cleanQuery } : a));
-    const analysis = analyzeMetaAds(tagged, { query: cleanQuery });
-    return {
-      ok: true,
-      query: cleanQuery,
-      country,
-      rawCount: rawAds.length,
-      analysis,
-      manualCheck,
-    };
+    const arr = Array.isArray(raw) ? raw : ((raw as { ads?: unknown[] }).ads ?? []);
+    const rawAds = arr.map(a => (a && typeof a === "object" ? { ...(a as object), __query: cleanQuery } : a));
+    return { ok: true, rawAds, manualCheck };
   } catch (err) {
     const e = err as { stderr?: string; message?: string; killed?: boolean };
     const stderrTail = String(e.stderr ?? "").trim().split("\n").slice(-3).join(" | ");
     const reason = e.killed
       ? "Meta Ad Library request timed out (likely rate-limited or blocked from this IP)"
       : stderrTail || e.message || "Meta Ad Library query failed";
-    return {
-      ok: false,
-      query: cleanQuery,
-      country,
-      rawCount: 0,
-      error: clip(reason, 220),
-      manualCheck,
-    };
+    return { ok: false, error: clip(reason, 220), manualCheck };
   } finally {
     await rm(dir, { recursive: true, force: true }).catch(() => {});
   }
+}
+
+/** Runs meta-ads-collector safely via execFile (no shell interpolation) and parses results. */
+export async function searchMetaAds(query: string, opts: MetaAdsSearchOptions = {}): Promise<MetaAdsSearchResult> {
+  const cleanQuery = query.trim();
+  const norm = normalizeMetaSearchOptions(opts, process.env.REM_META_COUNTRY ?? "US");
+  const fetched = await fetchRawMetaAds(cleanQuery, norm, "rem-meta-");
+
+  if (!fetched.ok) {
+    return {
+      ok: false,
+      query: cleanQuery,
+      country: norm.country,
+      rawCount: 0,
+      error: fetched.error,
+      manualCheck: fetched.manualCheck,
+    };
+  }
+
+  const analysis = analyzeMetaAds(fetched.rawAds, { query: cleanQuery });
+  return {
+    ok: true,
+    query: cleanQuery,
+    country: norm.country,
+    rawCount: fetched.rawAds.length,
+    analysis,
+    manualCheck: fetched.manualCheck,
+  };
 }
 
 export interface MetaAdsBatchResult {
@@ -341,76 +381,34 @@ export async function searchMetaAdsBatch(
   queries: string[],
   opts: MetaAdsSearchOptions = {},
 ): Promise<MetaAdsBatchResult> {
-  const country = (opts.country ?? "ID").toUpperCase();
-  const status = opts.status ?? "active";
+  const norm = normalizeMetaSearchOptions(opts, "ID");
   const allRawAds: unknown[] = [];
   const queryReports: MetaAdsBatchResult["queries"] = [];
+  const hasPython = Boolean(resolveMetaPython());
 
   for (let i = 0; i < queries.length; i++) {
     const q = queries[i]!.trim();
     if (!q) continue;
-    if (i > 0) await new Promise(r => setTimeout(r, 1500));
+    if (i > 0 && hasPython) await new Promise(r => setTimeout(r, 1500));
 
-    const pythonBin = resolveMetaPython();
-    const manualCheck = metaAdLibrarySearchUrl(q, country);
-    if (!pythonBin) {
+    const fetched = await fetchRawMetaAds(q, norm, "rem-meta-batch-");
+    if (fetched.ok) {
+      allRawAds.push(...fetched.rawAds);
+      queryReports.push({ query: q, ok: true, rawCount: fetched.rawAds.length, manualCheck: fetched.manualCheck });
+    } else {
       queryReports.push({
         query: q,
         ok: false,
         rawCount: 0,
-        error: "meta-ads-collector Python helper not installed locally",
-        manualCheck,
+        error: fetched.error,
+        manualCheck: fetched.manualCheck,
       });
-      continue;
-    }
-
-    const dir = await mkdtemp(join(tmpdir(), "rem-meta-batch-"));
-    const outFile = join(dir, "ads.json");
-    try {
-      const args = [
-        "-m",
-        "meta_ads_collector",
-        "-q",
-        q,
-        "-c",
-        country,
-        "-n",
-        String(Math.min(100, Math.max(1, opts.limit ?? 25))),
-        "--status",
-        status,
-        "--ad-type",
-        "all",
-        "--sort-by",
-        opts.sortBy ?? "impressions",
-        ...(opts.noProxy ? ["--no-proxy"] : []),
-        "-o",
-        outFile,
-      ];
-      await execFileAsync(pythonBin, args, { timeout: opts.timeoutMs ?? 45_000, maxBuffer: 4 * 1024 * 1024 });
-      const raw = JSON.parse(await readFile(outFile, "utf8")) as unknown;
-      const arr = Array.isArray(raw) ? raw : ((raw as { ads?: unknown[] }).ads ?? []);
-      for (const item of arr) {
-        if (item && typeof item === "object") allRawAds.push({ ...(item as object), __query: q });
-      }
-      queryReports.push({ query: q, ok: true, rawCount: arr.length, manualCheck });
-    } catch (err) {
-      const e = err as { stderr?: string; message?: string; killed?: boolean };
-      const tail = String(e.stderr ?? "").trim().split("\n").slice(-3).join(" | ");
-      queryReports.push({
-        query: q,
-        ok: false,
-        rawCount: 0,
-        error: clip(e.killed ? "Timed out (rate limit / network block)" : tail || e.message || "Failed", 220),
-        manualCheck,
-      });
-    } finally {
-      await rm(dir, { recursive: true, force: true }).catch(() => {});
     }
   }
 
   const analysis = analyzeMetaAds(allRawAds);
   const mdLines = [
-    `# Meta Ad Library Market Scan (${country} · ${status})`,
+    `# Meta Ad Library Market Scan (${norm.country} · ${norm.status})`,
     `Queries: ${queries.join(", ")} · Sampled: **${analysis.totalSampled}** unique ads (${analysis.winners60dCount} running 60d+, ${analysis.contenders30dCount} running 30d+)`,
     "",
     "## Query Status",
@@ -441,8 +439,8 @@ export async function searchMetaAdsBatch(
   }
 
   return {
-    country,
-    status,
+    country: norm.country,
+    status: norm.status,
     queries: queryReports,
     analysis,
     markdown: mdLines.join("\n"),
@@ -464,11 +462,14 @@ export async function runMetaAdsCollector(ctx: CollectorContext): Promise<void> 
     return;
   }
 
+  const envCountry = (process.env.REM_META_COUNTRY ?? "US").trim().toUpperCase();
+  const country = /^[A-Z]{2}$/.test(envCountry) ? envCountry : "US";
+
   const res = await searchMetaAds(ctx.target.brand, {
-    country: (process.env.REM_META_COUNTRY ?? "US").toUpperCase(),
+    country,
     status: "active",
     limit: 20,
-    timeoutMs: 12_000,
+    timeoutMs: 20_000,
   });
 
   if (!res.ok || !res.analysis) {

@@ -4,7 +4,9 @@ import { join } from "node:path";
 import type { EvidenceBundle } from "./evidence.js";
 
 export function cacheDir(): string {
-  return process.env.REM_CACHE_DIR || join(homedir(), ".cache", "ridloabelian-rem");
+  if (process.env.REM_CACHE_DIR) return process.env.REM_CACHE_DIR;
+  if (process.env.XDG_CACHE_HOME) return join(process.env.XDG_CACHE_HOME, "ridloabelian-rem");
+  return join(homedir(), ".cache", "ridloabelian-rem");
 }
 
 export function runsDir(): string {
@@ -15,7 +17,7 @@ const sanitizeId = (id: string) => id.replace(/[^a-z0-9._-]/gi, "");
 
 export function runId(bundle: Pick<EvidenceBundle, "target" | "brand" | "generatedAt">): string {
   const slug = (bundle.target.domain || bundle.brand).replace(/[^a-z0-9.-]/gi, "_").toLowerCase();
-  const stamp = bundle.generatedAt.replace(/[-:T]/g, "").slice(0, 12);
+  const stamp = bundle.generatedAt.replace(/[-:T]/g, "").slice(0, 14);
   return `${slug}-${stamp}`;
 }
 

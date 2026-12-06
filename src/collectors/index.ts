@@ -7,6 +7,7 @@ import {
 import { loadHarness } from "../core/harness.js";
 import { buildScorecard } from "../core/scorecard.js";
 import { parseTarget } from "../core/target.js";
+import { TOOL_VERSION } from "../core/version.js";
 import { runAdIntelCollector } from "./ad-intel.js";
 import { runAppleAdsCollector } from "./apple-ads.js";
 import { runAppsCollector } from "./apps.js";
@@ -34,7 +35,7 @@ export const COLLECTORS: CollectorName[] = [
   "meta_ads",
 ];
 
-export const TOOL_VERSION = "0.2.0";
+export { TOOL_VERSION };
 
 export interface CollectOptions {
   only?: CollectorName[];
@@ -83,7 +84,7 @@ async function runOne(name: CollectorName, ctx: CollectorContext): Promise<Colle
   }
 }
 
-/** Orchestrates website discovery followed by 9 parallel zero-key collectors. */
+/** Orchestrates website discovery followed by 10 parallel zero-key collectors (with apple_ads chained after apps). */
 export async function collectAll(input: string, opts: CollectOptions = {}): Promise<EvidenceBundle> {
   const target = parseTarget(input);
   const store = new EvidenceStore();
@@ -105,8 +106,27 @@ export async function collectAll(input: string, opts: CollectOptions = {}): Prom
   const parallel = COLLECTORS.filter(c => c !== "website" && selected.has(c));
   if (parallel.length) {
     log(`→ running ${parallel.length} collectors in parallel…`);
-    const parallelRuns = await Promise.all(parallel.map(c => runOne(c, ctx)));
-    runs.push(...parallelRuns);
+    const chainAppsAndApple = selected.has("apps") && selected.has("apple_ads");
+    const tasks: Array<Promise<CollectorRun[]>> = [];
+
+    if (chainAppsAndApple) {
+      tasks.push(
+        (async () => {
+          const appsRun = await runOne("apps", ctx);
+          const appleRun = await runOne("apple_ads", ctx);
+          return [appsRun, appleRun];
+        })(),
+      );
+    }
+
+    for (const c of parallel) {
+      if (chainAppsAndApple && (c === "apps" || c === "apple_ads")) continue;
+      tasks.push(runOne(c, ctx).then(r => [r]));
+    }
+
+    const grouped = await Promise.all(tasks);
+    runs.push(...grouped.flat());
+    runs.sort((a, b) => COLLECTORS.indexOf(a.collector) - COLLECTORS.indexOf(b.collector));
   }
 
   const harness = loadHarness();

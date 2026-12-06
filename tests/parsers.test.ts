@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { extractUtmAndAppleTokens } from "../src/collectors/ad-intel.js";
+import { analyzeAppleAds, findExactAppleEntity, normalizeAppleEntityName } from "../src/collectors/apple-ads.js";
 import { analyzeDnsRecords } from "../src/collectors/dns-infra.js";
 import { classifyJobTitles } from "../src/collectors/jobs.js";
-import { analyzeMetaAds } from "../src/collectors/meta-ads.js";
+import { analyzeMetaAds, searchMetaAds, searchMetaAdsBatch } from "../src/collectors/meta-ads.js";
 import { analyzeSitemapUrls, parseRobotsAiStance, parseSitemapUrls } from "../src/collectors/seo-geo.js";
 import { detectStack } from "../src/collectors/stack.js";
 import { extractWebsiteFacts } from "../src/collectors/website.js";
@@ -110,6 +111,18 @@ describe("seo & geo parsers", () => {
     expect(analysis.programmaticFamilies[0]?.count).toBe(5);
     expect(analysis.comparisonPages).toBe(1);
     expect(analysis.updatedLast30d).toBe(2);
+
+    const wildcardRobots = `
+      User-agent: *
+      Disallow: /
+
+      User-agent: PerplexityBot
+      Allow: /
+    `;
+    const wildcardStance = parseRobotsAiStance(wildcardRobots);
+    expect(wildcardStance.bots.GPTBot).toBe("blocked");
+    expect(wildcardStance.bots.ClaudeBot).toBe("blocked");
+    expect(wildcardStance.bots.PerplexityBot).toBe("allowed");
   });
 });
 
@@ -192,5 +205,78 @@ describe("meta-ads parser", () => {
     expect(res.topAdvertisers[0]?.pageName).toBe("Kelas Digital ID");
     expect(res.injectionFlags).toHaveLength(1);
     expect(res.injectionFlags[0]?.patterns).toContain("ignore_previous_instructions");
+  });
+
+  it("rejects invalid country, status, and sort options in searchMetaAds and searchMetaAdsBatch", async () => {
+    await expect(searchMetaAds("acme", { country: "USA" })).rejects.toThrow(/country/i);
+    await expect(searchMetaAds("acme", { status: "paused" as "active" })).rejects.toThrow(/status/i);
+    await expect(searchMetaAdsBatch(["acme"], { country: "123" })).rejects.toThrow(/country/i);
+    await expect(searchMetaAdsBatch(["acme"], { status: "bad" as "active" })).rejects.toThrow(/status/i);
+    await expect(searchMetaAdsBatch(["acme"], { sortBy: "clicks" as "impressions" })).rejects.toThrow(/sort/i);
+  });
+});
+
+describe("apple-ads parser", () => {
+  it("normalizes entity names and rejects partial non-exact brand collisions", () => {
+    expect(normalizeAppleEntityName("Stripe, LLC")).toBe("stripe");
+    expect(normalizeAppleEntityName("Linearity GmbH")).toBe("linearity");
+    expect(normalizeAppleEntityName("Acme Inc.")).toBe("acme");
+
+    const stripeEntities = [
+      { id: 636939137, name: "STRIPEY DESIGN LTD", type: "DEVELOPER" },
+      { id: 978516833, name: "Stripe Dashboard", type: "APP" },
+      { id: 921766866, name: "Stripe, LLC", type: "DEVELOPER" },
+    ];
+    expect(findExactAppleEntity(stripeEntities, "Stripe")?.id).toBe(921766866);
+
+    const linearEntities = [
+      { id: 6759180671, name: "Linear Algebra World", type: "APP" },
+      { id: 6799976820, name: "Linear Time Labs", type: "DEVELOPER" },
+      { id: 1219074513, name: "Linearity GmbH", type: "DEVELOPER" },
+    ];
+    expect(findExactAppleEntity(linearEntities, "Linear")).toBeNull();
+
+    const bothMatched = [
+      { id: 1, name: "Acme", type: "APP" },
+      { id: 2, name: "Acme Inc.", type: "DEVELOPER" },
+    ];
+    expect(findExactAppleEntity(bothMatched, "Acme")?.id).toBe(2);
+  });
+
+  it("summarizes active last-30d vs historical EU Apple Search Ads", () => {
+    const nowMs = Date.parse("2026-12-01T00:00:00Z");
+    const analysis = analyzeAppleAds(
+      [
+        {
+          adId: "a1",
+          appName: "Stripe Dashboard",
+          developerName: "Stripe, LLC",
+          placement: "APPSTORE_SEARCH_RESULTS",
+          format: "Icon Ad",
+          countryOrRegion: "IT",
+          lastImpressionDate: "2026-11-30 00:00:00.0",
+        },
+        {
+          adId: "a2",
+          appName: "Stripe Dashboard",
+          developerName: "Stripe, LLC",
+          placement: "APPSTORE_SEARCH_TAB",
+          format: "Icon + Asset Ad",
+          countryOrRegion: "DE",
+          lastImpressionDate: "2026-09-01 00:00:00.0",
+        },
+      ],
+      130,
+      nowMs,
+    );
+
+    expect(analysis.totalAds).toBe(130);
+    expect(analysis.activeAds).toBe(1);
+    expect(analysis.sampledAds).toBe(2);
+    expect(analysis.countries).toEqual(["DE", "IT"]);
+    expect(analysis.placements).toEqual(["APPSTORE_SEARCH_RESULTS", "APPSTORE_SEARCH_TAB"]);
+    expect(analysis.formats).toEqual(["Icon + Asset Ad", "Icon Ad"]);
+    expect(analysis.appsMatched).toEqual(["Stripe Dashboard"]);
+    expect(analysis.developerName).toBe("Stripe, LLC");
   });
 });

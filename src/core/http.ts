@@ -1,4 +1,5 @@
 import { assertSafeUrl, type LookupFn } from "./security.js";
+import { TOOL_VERSION } from "./version.js";
 
 export interface FetchOptions {
   timeoutMs?: number;
@@ -18,7 +19,7 @@ export interface SafeFetchResponse {
   text: string;
 }
 
-export const USER_AGENT = "rem-growth-bot/0.1 (+https://github.com/ridloabelian/rem)";
+export const USER_AGENT = `rem-growth-bot/${TOOL_VERSION} (+https://github.com/ridloabelian/rem)`;
 
 async function readBoundedBuffer(res: Response, maxBytes: number): Promise<Buffer> {
   if (!res.body) return Buffer.alloc(0);

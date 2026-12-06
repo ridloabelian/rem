@@ -6,7 +6,7 @@ description: >-
   SEO/GEO/tech stack/funnel/hiring/launches from one link, compare competitors,
   track changes over time, or export a clean-room 30-day playbook.json growth spec.
 metadata:
-  version: "0.2.0"
+  version: "0.2.1"
 ---
 
 # Reverse Engineering Marketing (REM)

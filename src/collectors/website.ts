@@ -272,7 +272,7 @@ export async function runWebsiteCollector(ctx: CollectorContext): Promise<void> 
   ctx.discovered.title = facts.title;
   ctx.discovered.h1 = facts.h1[0];
   ctx.discovered.ctas = facts.ctas;
-  ctx.discovered.socials = { ...facts.socials };
+  ctx.discovered.socials = { ...facts.socials, ...ctx.discovered.socials };
   ctx.discovered.appStoreIds.push(...facts.appStoreIds);
   ctx.discovered.playStoreIds.push(...facts.playStoreIds);
   ctx.discovered.atsUrls.push(...facts.atsUrls);

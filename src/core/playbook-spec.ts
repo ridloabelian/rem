@@ -34,6 +34,20 @@ export interface PlaybookSpec {
     breakdown: Record<string, number>;
   };
   topContentLinks: Array<{ platform: string; title: string; url: string }>;
+  paidTransparency: {
+    metaAds: {
+      activeCount: number;
+      winners60dCount: number;
+      longestRunningDays: number;
+      topHooks: string[];
+      landingDomains: string[];
+    } | null;
+    appleEuAds: {
+      totalAds: number;
+      activeAds: number;
+      countries: string[];
+    } | null;
+  };
   recommendedActions: Array<{
     priority: number;
     channel: string;
@@ -51,6 +65,27 @@ export function buildPlaybookSpec(bundle: EvidenceBundle): PlaybookSpec {
   const robotsEv = bundle.evidence.find(e => e.collector === "seo_geo" && e.title.startsWith("AI crawler stance"));
   const ctEv = bundle.evidence.find(e => e.collector === "dns_infra" && e.title.startsWith("Marketing subdomains"));
   const jobsEv = bundle.evidence.find(e => e.collector === "jobs");
+  const metaAdsEv = bundle.evidence.find(e => e.collector === "meta_ads");
+  const appleAdsEv = bundle.evidence.find(e => e.collector === "apple_ads");
+
+  const metaTopAds = Array.isArray(metaAdsEv?.data.topAds)
+    ? (metaAdsEv.data.topAds as Array<{ hook?: unknown; landingDomain?: unknown }>)
+    : [];
+  const metaTopAdvs = Array.isArray(metaAdsEv?.data.topAdvertisers)
+    ? (metaAdsEv.data.topAdvertisers as Array<{ sampleHooks?: unknown[]; landingDomains?: unknown[] }>)
+    : [];
+  const metaTopHooks = [
+    ...new Set([
+      ...metaTopAds.map(a => (typeof a.hook === "string" ? a.hook.trim() : "")),
+      ...metaTopAdvs.flatMap(a => (Array.isArray(a.sampleHooks) ? a.sampleHooks.map(h => (typeof h === "string" ? h.trim() : "")) : [])),
+    ].filter(Boolean)),
+  ].slice(0, 5);
+  const metaLandingDomains = [
+    ...new Set([
+      ...metaTopAds.map(a => (typeof a.landingDomain === "string" ? a.landingDomain.trim() : "")),
+      ...metaTopAdvs.flatMap(a => (Array.isArray(a.landingDomains) ? a.landingDomains.map(d => (typeof d === "string" ? d.trim() : "")) : [])),
+    ].filter(Boolean)),
+  ].slice(0, 10);
 
   const bots = (robotsEv?.data.bots as Record<string, string> | undefined) ?? {};
   const blockedBots = Object.entries(bots).filter(([, v]) => v === "blocked").map(([k]) => k);
@@ -114,6 +149,27 @@ export function buildPlaybookSpec(bundle: EvidenceBundle): PlaybookSpec {
       breakdown: (jobsEv?.data.breakdown as Record<string, number> | undefined) ?? {},
     },
     topContentLinks: bundle.content.slice(0, 15).map(c => ({ platform: c.platform, title: c.title, url: c.url })),
+    paidTransparency: {
+      metaAds: metaAdsEv
+        ? {
+            activeCount: Number(metaAdsEv.data.activeCount ?? 0),
+            winners60dCount: Number(metaAdsEv.data.winners60dCount ?? 0),
+            longestRunningDays: Number(metaAdsEv.data.longestRunningDays ?? 0),
+            topHooks: metaTopHooks,
+            landingDomains: metaLandingDomains,
+          }
+        : null,
+      appleEuAds:
+        appleAdsEv && appleAdsEv.data.adsChecked !== false
+          ? {
+              totalAds: Number(appleAdsEv.data.totalAds ?? 0),
+              activeAds: Number(appleAdsEv.data.activeAds ?? 0),
+              countries: Array.isArray(appleAdsEv.data.countries)
+                ? appleAdsEv.data.countries.filter((c): c is string => typeof c === "string")
+                : [],
+            }
+          : null,
+    },
     recommendedActions: actions,
     unknownsCount: bundle.unknowns.length,
   };

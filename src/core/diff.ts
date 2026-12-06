@@ -55,6 +55,9 @@ export function diffRuns(older: EvidenceBundle, newer: EvidenceBundle): RunDiff 
     ["App Store ratings", () => findMetric(older, "apps", "ratingCount", "App Store"), () => findMetric(newer, "apps", "ratingCount", "App Store")],
     ["HN stories", () => findMetric(older, "hackernews", "totalHits"), () => findMetric(newer, "hackernews", "totalHits")],
     ["Open growth roles", () => findMetric(older, "jobs", "marketingRolesCount"), () => findMetric(newer, "jobs", "marketingRolesCount")],
+    ["Meta active ads", () => findMetric(older, "meta_ads", "activeCount"), () => findMetric(newer, "meta_ads", "activeCount")],
+    ["Meta 60d+ winners", () => findMetric(older, "meta_ads", "winners60dCount"), () => findMetric(newer, "meta_ads", "winners60dCount")],
+    ["Apple EU active ads", () => findMetric(older, "apple_ads", "activeAds"), () => findMetric(newer, "apple_ads", "activeAds")],
   ];
 
   const metrics: MetricDelta[] = metricSpecs.map(([name, getA, getB]) => {

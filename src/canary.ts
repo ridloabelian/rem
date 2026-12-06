@@ -19,7 +19,7 @@ export interface CanaryReport {
   markdown: string;
 }
 
-/** Runs live smoke checks for all 10 zero-key collectors against benchmark domains and renders COLLECTOR_STATUS.md. */
+/** Runs live smoke checks for all 11 zero-key collectors against benchmark domains and renders COLLECTOR_STATUS.md. */
 export async function runCanary(targets: string[] = ["linear.app", "stripe.com"]): Promise<CanaryReport> {
   const results: CanaryTargetResult[] = [];
   for (const t of targets) {

@@ -1,4 +1,5 @@
 import { gunzipSync } from "node:zlib";
+import { clip } from "../core/evidence.js";
 import { safeFetch } from "../core/http.js";
 import type { CollectorContext } from "./context.js";
 
@@ -71,7 +72,6 @@ export function parseRobotsAiStance(robotsTxt: string): RobotsAiStance {
   for (const bot of AI_BOTS) {
     const specific = rules.get(bot.toLowerCase()) ?? [];
     const wildcard = rules.get("*") ?? [];
-    const applied = specific.length ? specific : wildcard;
 
     let stance: BotStance = "unspecified";
     if (specific.length > 0) {
@@ -242,13 +242,14 @@ export async function runSeoGeoCollector(ctx: CollectorContext): Promise<void> {
   const hasLlmsTxt = llmsRes.status === "fulfilled" && llmsRes.value.ok && llmsRes.value.text.trim().length > 20;
   const hasLlmsFullTxt = llmsFullRes.status === "fulfilled" && llmsFullRes.value.ok && llmsFullRes.value.text.trim().length > 20;
   if (hasLlmsTxt && llmsRes.status === "fulfilled") ctx.store.scanText("seo_geo", llmsRes.value.text, llmsRes.value.url);
+  if (hasLlmsFullTxt && llmsFullRes.status === "fulfilled") ctx.store.scanText("seo_geo", llmsFullRes.value.text, llmsFullRes.value.url);
   ctx.store.observe(
     "seo_geo",
     hasLlmsTxt || hasLlmsFullTxt ? "llms.txt published for AI search" : "llms.txt not found",
     {
       hasLlmsTxt,
       hasLlmsFullTxt,
-      ...(hasLlmsTxt && llmsRes.status === "fulfilled" ? { llmsTxtPreview: llmsRes.value.text.slice(0, 300) } : {}),
+      ...(hasLlmsTxt && llmsRes.status === "fulfilled" ? { llmsTxtPreview: clip(llmsRes.value.text, 300) } : {}),
     },
     `${origin}/llms.txt`,
   );

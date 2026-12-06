@@ -1,3 +1,4 @@
+import { clip } from "../core/evidence.js";
 import { safeFetch, safeFetchJson } from "../core/http.js";
 import { registrableDomain } from "../core/target.js";
 import type { CollectorContext } from "./context.js";
@@ -46,21 +47,25 @@ export async function runAppsCollector(ctx: CollectorContext): Promise<void> {
     );
     const app = lookup?.results?.[0];
     if (app) {
+      const appUrl = app.trackViewUrl ?? `https://apps.apple.com/app/id${appId}`;
+      const scanInput = [app.trackName, app.sellerName].filter(Boolean).join(" ");
+      if (scanInput) ctx.store.scanText("apps", scanInput, appUrl);
+      const safeName = clip(app.trackName, 160);
       ctx.store.observe(
         "apps",
-        `App Store profile: ${app.trackName} (${app.userRatingCount ?? 0} ratings)`,
+        `App Store profile: ${safeName} (${app.userRatingCount ?? 0} ratings)`,
         {
           appId: String(app.trackId),
-          name: app.trackName,
+          name: safeName,
           ratingCount: app.userRatingCount ?? 0,
           averageRating: app.averageUserRating ? Math.round(app.averageUserRating * 100) / 100 : null,
           releaseDate: app.releaseDate ?? null,
           currentVersionReleaseDate: app.currentVersionReleaseDate ?? null,
-          sellerName: app.sellerName ?? null,
+          sellerName: app.sellerName ? clip(app.sellerName, 120) : null,
           price: app.price ?? 0,
           bundleId: app.bundleId ?? null,
         },
-        app.trackViewUrl ?? `https://apps.apple.com/app/id${appId}`,
+        appUrl,
       );
       if (!ctx.discovered.appStoreIds.includes(appId)) ctx.discovered.appStoreIds.push(appId);
     }
@@ -75,12 +80,14 @@ export async function runAppsCollector(ctx: CollectorContext): Promise<void> {
         const titleM = res.text.match(/<title>([^<]+)<\/title>/i);
         const installsM = res.text.match(/([\d,]+\+?)<\/div><div[^>]*>Downloads/i) ?? res.text.match(/(\d+(?:[.,]\d+)?[KMB]?\+)\s*Downloads/i);
         const ratingM = res.text.match(/Rated\s+([\d.]+)\s+stars/i);
+        const rawTitle = titleM?.[1]?.replace(/\s*-\s*Apps on Google Play$/i, "").trim() ?? playId;
+        ctx.store.scanText("apps", rawTitle, playUrl);
         ctx.store.observe(
           "apps",
           `Google Play profile: ${playId}`,
           {
             playId,
-            title: titleM?.[1]?.replace(/\s*-\s*Apps on Google Play$/i, "").trim() ?? playId,
+            title: clip(rawTitle, 160),
             installs: installsM?.[1] ?? "unknown",
             rating: ratingM?.[1] ? Number(ratingM[1]) : null,
           },

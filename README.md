@@ -2,6 +2,8 @@
 
 # REM — Reverse Engineering Marketing
 
+[![ridloabelian/rem MCP server](https://glama.ai/mcp/servers/ridloabelian/rem/badges/score.svg)](https://glama.ai/mcp/servers/ridloabelian/rem)
+
 **Free-first, hardened marketing intelligence from one link.**
 
 **Website & Funnel · GTM & Martech Stack · SEO & AI Search (GEO) · DNS/CT Logs · Wayback History · App Stores · Apple Search Ads (EU) · Meta Ad Library · Hacker News · ATS Growth Hiring · Structured `playbook.json`**

@@ -1,20 +1,20 @@
 # Collector Canary Status
 
-Last verified: **2026-12-08T11:40:20.354Z** · Healthy collectors: **11/11** · Targets: `linear.app`, `stripe.com`
+Last verified: **2026-12-09T12:22:29.604Z** · Healthy collectors: **11/11** · Targets: `linear.app`, `stripe.com`
 
 ## Collector Matrix
 
 | Collector | Status | Total Evidence | Avg Latency | Per-Target Run Status |
 |---|---|---:|---:|---|
-| `website` | PASS | 4 | 472ms | ok / ok |
-| `stack` | PASS | 2 | 30ms | ok / ok |
-| `seo_geo` | PASS | 6 | 794ms | ok / ok |
-| `dns_infra` | PASS | 2 | 6003ms | ok / ok |
-| `wayback` | PASS | 2 | 14610ms | ok / ok |
-| `apps` | PASS | 2 | 1022ms | ok / ok |
-| `apple_ads` | PASS | 2 | 324ms | ok / ok |
-| `hackernews` | PASS | 2 | 428ms | ok / ok |
-| `jobs` | PASS | 2 | 121ms | ok / ok |
+| `website` | PASS | 4 | 759ms | ok / ok |
+| `stack` | PASS | 2 | 34ms | ok / ok |
+| `seo_geo` | PASS | 6 | 889ms | ok / ok |
+| `dns_infra` | PASS | 2 | 6002ms | ok / ok |
+| `wayback` | PARTIAL | 0 | 1398ms | partial / partial |
+| `apps` | PASS | 2 | 451ms | ok / ok |
+| `apple_ads` | PASS | 2 | 257ms | ok / ok |
+| `hackernews` | PASS | 2 | 531ms | ok / ok |
+| `jobs` | PASS | 2 | 209ms | ok / ok |
 | `ad_intel` | PASS | 1 | 1ms | partial / ok |
 | `meta_ads` | PARTIAL | 0 | 1ms | partial / partial |
 
@@ -22,5 +22,5 @@ Last verified: **2026-12-08T11:40:20.354Z** · Healthy collectors: **11/11** · 
 
 | Target | Duration | Evidence | Unknowns |
 |---|---:|---:|---:|
-| `linear.app` | 11.4s | 12 | 6 |
-| `stripe.com` | 18.8s | 13 | 6 |
+| `linear.app` | 6.8s | 11 | 7 |
+| `stripe.com` | 6.8s | 12 | 7 |
